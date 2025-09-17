@@ -1,0 +1,1806 @@
+index.html
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="generator" content="Hostinger Horizons" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hostinger Horizons</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+package.json
+{
+  "name": "web-app",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "node tools/generate-llms.js || true && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@radix-ui/react-alert-dialog": "^1.0.5",
+    "@radix-ui/react-avatar": "^1.0.3",
+    "@radix-ui/react-checkbox": "^1.0.4",
+    "@radix-ui/react-dialog": "^1.0.5",
+    "@radix-ui/react-dropdown-menu": "^2.0.5",
+    "@radix-ui/react-label": "^2.0.2",
+    "@radix-ui/react-slot": "^1.0.2",
+    "@radix-ui/react-tabs": "^1.0.4",
+    "@radix-ui/react-toast": "^1.1.5",
+    "@radix-ui/react-slider": "^1.1.2",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.0.0",
+    "framer-motion": "^10.16.4",
+    "lucide-react": "^0.285.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-helmet": "^6.1.0",
+    "tailwind-merge": "^1.14.0",
+    "tailwindcss-animate": "^1.0.7"
+  },
+  "devDependencies": {
+    "@babel/generator": "^7.27.0",
+    "@babel/parser": "^7.27.0",
+    "@babel/traverse": "^7.27.0",
+    "@babel/types": "^7.27.0",
+    "@types/node": "^20.8.3",
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@vitejs/plugin-react": "^4.0.3",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.31",
+    "tailwindcss": "^3.3.3",
+    "vite": "^4.4.5",
+    "terser": "^5.39.0",
+    "eslint": "^8.57.1",
+    "eslint-config-react-app": "^7.0.1"
+  }
+}
+postcss.config.js
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+src/App.jsx
+import React, { useState } from 'react';
+import { Helmet } from 'react-helmet';
+import { motion } from 'framer-motion';
+import { ShoppingCart, Menu, X, Crown, Waves, Sun } from 'lucide-react';
+import { Toaster } from '@/components/ui/toaster';
+import { useToast } from '@/components/ui/use-toast';
+import Header from '@/components/Header';
+import Hero from '@/components/Hero';
+import ProductGrid from '@/components/ProductGrid';
+import About from '@/components/About';
+import Footer from '@/components/Footer';
+import Cart from '@/components/Cart';
+
+function App() {
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [cartItems, setCartItems] = useState([]);
+  const { toast } = useToast();
+
+  const addToCart = (product) => {
+    const existingItem = cartItems.find(item => item.id === product.id);
+    
+    if (existingItem) {
+      setCartItems(cartItems.map(item => 
+        item.id === product.id 
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      ));
+    } else {
+      setCartItems([...cartItems, { ...product, quantity: 1 }]);
+    }
+
+    toast({
+      title: "Produto adicionado! 🛍️",
+      description: `${product.name} foi adicionado ao seu carrinho`,
+      duration: 3000,
+    });
+  };
+
+  const removeFromCart = (productId) => {
+    setCartItems(cartItems.filter(item => item.id !== productId));
+  };
+
+  const updateQuantity = (productId, newQuantity) => {
+    if (newQuantity === 0) {
+      removeFromCart(productId);
+      return;
+    }
+    
+    setCartItems(cartItems.map(item => 
+      item.id === productId 
+        ? { ...item, quantity: newQuantity }
+        : item
+    ));
+  };
+
+  const getTotalItems = () => {
+    return cartItems.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const getTotalPrice = () => {
+    return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+  };
+
+  return (
+    <>
+      <Helmet>
+        <title>Nzinga Active & Swim - Sua força é sua grandeza</title>
+        <meta name="description" content="Descubra a coleção Nzinga Active & Swim - roupas fitness e beachwear para mulheres empoderadas. Sua força é sua grandeza, na praia ou na academia." />
+      </Helmet>
+      
+      <div className="min-h-screen bg-gradient-to-br from-nzinga-purple via-nzinga-graphite to-nzinga-purple">
+        <Header 
+          cartItemsCount={getTotalItems()}
+          onCartClick={() => setIsCartOpen(true)}
+        />
+        
+        <main>
+          <Hero />
+          <ProductGrid onAddToCart={addToCart} />
+          <About />
+        </main>
+        
+        <Footer />
+        
+        <Cart 
+          isOpen={isCartOpen}
+          onClose={() => setIsCartOpen(false)}
+          items={cartItems}
+          onRemoveItem={removeFromCart}
+          onUpdateQuantity={updateQuantity}
+          totalPrice={getTotalPrice()}
+        />
+        
+        <Toaster />
+      </div>
+    </>
+  );
+}
+
+export default App;
+src/components/About.jsx
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Crown, Heart, Zap, Users } from 'lucide-react';
+const About = () => {
+  const values = [{
+    icon: Crown,
+    title: "Empoderamento",
+    description: "Celebramos a força e a beleza de cada mulher, inspiradas na rainha Nzinga."
+  }, {
+    icon: Heart,
+    title: "Inclusividade",
+    description: "Criamos peças para todos os corpos, especialmente para mulheres plus size."
+  }, {
+    icon: Zap,
+    title: "Qualidade",
+    description: "Materiais premium que acompanham seu movimento na praia e na academia."
+  }, {
+    icon: Users,
+    title: "Comunidade",
+    description: "Construímos uma rede de mulheres que se apoiam e se inspiram mutuamente."
+  }];
+  return <section className="py-20 px-4 relative overflow-hidden">
+      {/* Background Elements */}
+      <div className="absolute inset-0 african-pattern opacity-5"></div>
+      
+      <div className="container mx-auto relative z-10">
+        {/* Section Header */}
+        <motion.div initial={{
+        opacity: 0,
+        y: 30
+      }} whileInView={{
+        opacity: 1,
+        y: 0
+      }} transition={{
+        duration: 0.8
+      }} className="text-center mb-16">
+          <div className="flex items-center justify-center mb-6">
+            <Crown className="w-12 h-12 text-nzinga-gold crown-shadow mr-4" />
+            <h2 className="font-title text-4xl md:text-5xl text-nzinga-gold">
+              Sobre a Nzinga
+            </h2>
+          </div>
+          <p className="text-lg text-white max-w-3xl mx-auto leading-relaxed">
+            Inspirada na lendária Rainha Nzinga de Angola, nossa marca celebra a força, 
+            a resistência e a beleza das mulheres negras. Criamos roupas que empoderam 
+            e destacam sua grandeza natural, seja na praia ou na academia.
+          </p>
+        </motion.div>
+
+        {/* Story Section */}
+        <div className="grid lg:grid-cols-2 gap-12 items-center mb-20">
+          <motion.div initial={{
+          opacity: 0,
+          x: -50
+        }} whileInView={{
+          opacity: 1,
+          x: 0
+        }} transition={{
+          duration: 0.8
+        }}>
+            <img className="w-full h-96 object-cover rounded-2xl shadow-2xl" alt="História da marca Nzinga - mulheres empoderadas" src="https://horizons-cdn.hostinger.com/3c7bed70-11f5-4945-b953-c2ce3d7908cb/captura-de-tela-2025-09-17-141139-pekJX.png" />
+          </motion.div>
+          
+          <motion.div initial={{
+          opacity: 0,
+          x: 50
+        }} whileInView={{
+          opacity: 1,
+          x: 0
+        }} transition={{
+          duration: 0.8,
+          delay: 0.2
+        }} className="space-y-6">
+            <h3 className="font-heading text-3xl text-nzinga-turquoise mb-4">
+              Nossa História
+            </h3>
+            <p className="text-white leading-relaxed">
+              A Nzinga Active & Swim nasceu da necessidade de representatividade 
+              no mundo da moda fitness e beachwear. Queremos que cada mulher se 
+              sinta poderosa, confiante e bela em sua própria pele.
+            </p>
+            <p className="text-white leading-relaxed">Nossos designs incorporam elementos da cultura, celebrando nossas raízes enquanto criamos peças modernas e funcionais para o estilo de vida ativo.</p>
+            <div className="bg-nzinga-gold/20 p-6 rounded-xl border border-nzinga-gold/30">
+              <p className="text-nzinga-gold font-bold text-lg italic">
+                "Sua força é sua grandeza, na praia ou na academia."
+              </p>
+              <p className="text-white text-sm mt-2">- Filosofia de uma mulher negra.</p>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Values Grid */}
+        <motion.div initial={{
+        opacity: 0,
+        y: 30
+      }} whileInView={{
+        opacity: 1,
+        y: 0
+      }} transition={{
+        duration: 0.8
+      }} className="mb-16">
+          <h3 className="font-heading text-3xl text-center text-nzinga-coral mb-12">
+            Nossos Valores
+          </h3>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {values.map((value, index) => <motion.div key={index} initial={{
+            opacity: 0,
+            y: 30
+          }} whileInView={{
+            opacity: 1,
+            y: 0
+          }} transition={{
+            duration: 0.6,
+            delay: index * 0.1
+          }} className="text-center group">
+                <div className="neumorphism rounded-2xl p-8 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2">
+                  <div className="bg-gradient-to-br from-nzinga-gold to-nzinga-orange rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300">
+                    <value.icon className="w-8 h-8 text-white" />
+                  </div>
+                  <h4 className="font-heading text-xl text-nzinga-gold mb-3">
+                    {value.title}
+                  </h4>
+                  <p className="text-white text-sm leading-relaxed">
+                    {value.description}
+                  </p>
+                </div>
+              </motion.div>)}
+          </div>
+        </motion.div>
+
+        {/* Call to Action */}
+        <motion.div initial={{
+        opacity: 0,
+        scale: 0.9
+      }} whileInView={{
+        opacity: 1,
+        scale: 1
+      }} transition={{
+        duration: 0.8
+      }} className="text-center bg-gradient-to-r from-nzinga-purple to-nzinga-turquoise rounded-3xl p-12">
+          <Crown className="w-16 h-16 text-nzinga-gold mx-auto mb-6 crown-shadow" />
+          <h3 className="font-title text-3xl md:text-4xl text-white mb-4">
+            Junte-se à Realeza Nzinga
+          </h3>
+          <p className="text-lg text-white/90 mb-8 max-w-2xl mx-auto">
+            Faça parte de uma comunidade de mulheres empoderadas que celebram 
+            sua força e beleza natural. Sua jornada de empoderamento começa aqui.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button className="bg-nzinga-gold hover:bg-nzinga-gold/90 text-nzinga-graphite font-bold px-8 py-3 text-lg rounded-full transition-all duration-300 transform hover:scale-105">
+              Explorar Coleção
+            </button>
+            <button className="border-2 border-white text-white hover:bg-white hover:text-nzinga-purple font-bold px-8 py-3 text-lg rounded-full transition-all duration-300">
+              Seguir no Instagram
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    </section>;
+};
+export default About;
+src/components/CallToAction.jsx
+import React from 'react';
+import { motion } from 'framer-motion';
+
+const CallToAction = () => {
+  return (
+    <motion.p
+      className='text-md text-white max-w-lg mx-auto'
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5, delay: 0.8 }}
+    >
+      Let's turn your ideas into reality.
+    </motion.p>
+  );
+};
+
+export default CallToAction;
+src/components/Cart.jsx
+import React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Plus, Minus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
+
+const Cart = ({ isOpen, onClose, items, onRemoveItem, onUpdateQuantity, totalPrice }) => {
+  const { toast } = useToast();
+
+  const handleCheckout = () => {
+    toast({
+      title: "🚧 Esta funcionalidade ainda não foi implementada—mas não se preocupe! Você pode solicitá-la no seu próximo prompt! 🚀"
+    });
+  };
+
+  const handleContinueShopping = () => {
+    onClose();
+    toast({
+      title: "Continue explorando nossa coleção! 🛍️",
+      duration: 2000,
+    });
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+          />
+          
+          {/* Cart Panel */}
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            className="fixed right-0 top-0 h-full w-full max-w-md bg-nzinga-graphite shadow-2xl z-50 overflow-hidden"
+          >
+            <div className="flex flex-col h-full">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-white/20">
+                <div className="flex items-center">
+                  <ShoppingBag className="w-6 h-6 text-nzinga-gold mr-3" />
+                  <h2 className="font-heading text-xl text-white">
+                    Seu Carrinho ({items.length})
+                  </h2>
+                </div>
+                <Button
+                  onClick={onClose}
+                  variant="ghost"
+                  size="icon"
+                  className="text-white hover:text-nzinga-gold hover:bg-nzinga-gold/20"
+                >
+                  <X className="w-6 h-6" />
+                </Button>
+              </div>
+
+              {/* Cart Items */}
+              <div className="flex-1 overflow-y-auto p-6">
+                {items.length === 0 ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="text-center py-12"
+                  >
+                    <ShoppingBag className="w-16 h-16 text-nzinga-gold/50 mx-auto mb-4" />
+                    <p className="text-white/60 mb-6">Seu carrinho está vazio</p>
+                    <Button
+                      onClick={handleContinueShopping}
+                      className="bg-nzinga-gold hover:bg-nzinga-gold/90 text-nzinga-graphite font-bold px-6 py-2 rounded-full"
+                    >
+                      Explorar Produtos
+                    </Button>
+                  </motion.div>
+                ) : (
+                  <div className="space-y-4">
+                    {items.map((item, index) => (
+                      <motion.div
+                        key={item.id}
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                        className="bg-nzinga-purple/30 rounded-xl p-4 border border-white/10"
+                      >
+                        <div className="flex items-start space-x-4">
+                          {/* Product Image Placeholder */}
+                          <div className="w-16 h-16 bg-nzinga-gold/20 rounded-lg flex items-center justify-center">
+                            <ShoppingBag className="w-6 h-6 text-nzinga-gold" />
+                          </div>
+                          
+                          {/* Product Info */}
+                          <div className="flex-1">
+                            <h3 className="font-bold text-white text-sm mb-1">
+                              {item.name}
+                            </h3>
+                            <p className="text-nzinga-gold font-bold">
+                              R$ {item.price.toFixed(2).replace('.', ',')}
+                            </p>
+                            
+                            {/* Quantity Controls */}
+                            <div className="flex items-center justify-between mt-3">
+                              <div className="flex items-center space-x-2">
+                                <Button
+                                  onClick={() => onUpdateQuantity(item.id, item.quantity - 1)}
+                                  size="icon"
+                                  variant="ghost"
+                                  className="w-8 h-8 text-white hover:text-nzinga-gold hover:bg-nzinga-gold/20"
+                                >
+                                  <Minus className="w-4 h-4" />
+                                </Button>
+                                <span className="text-white font-bold w-8 text-center">
+                                  {item.quantity}
+                                </span>
+                                <Button
+                                  onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
+                                  size="icon"
+                                  variant="ghost"
+                                  className="w-8 h-8 text-white hover:text-nzinga-gold hover:bg-nzinga-gold/20"
+                                >
+                                  <Plus className="w-4 h-4" />
+                                </Button>
+                              </div>
+                              
+                              <Button
+                                onClick={() => onRemoveItem(item.id)}
+                                size="icon"
+                                variant="ghost"
+                                className="w-8 h-8 text-nzinga-coral hover:text-red-400 hover:bg-red-400/20"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              {items.length > 0 && (
+                <div className="border-t border-white/20 p-6 space-y-4">
+                  {/* Total */}
+                  <div className="flex justify-between items-center">
+                    <span className="font-heading text-lg text-white">Total:</span>
+                    <span className="font-title text-2xl text-nzinga-gold">
+                      R$ {totalPrice.toFixed(2).replace('.', ',')}
+                    </span>
+                  </div>
+                  
+                  {/* Action Buttons */}
+                  <div className="space-y-3">
+                    <Button
+                      onClick={handleCheckout}
+                      className="w-full bg-nzinga-gold hover:bg-nzinga-gold/90 text-nzinga-graphite font-bold py-3 rounded-full transition-all duration-300 transform hover:scale-105"
+                    >
+                      Finalizar Compra
+                    </Button>
+                    <Button
+                      onClick={handleContinueShopping}
+                      variant="outline"
+                      className="w-full border-nzinga-turquoise text-nzinga-turquoise hover:bg-nzinga-turquoise hover:text-white font-bold py-3 rounded-full"
+                    >
+                      Continuar Comprando
+                    </Button>
+                  </div>
+                  
+                  {/* Security Info */}
+                  <p className="text-xs text-white/60 text-center">
+                    🔒 Compra 100% segura e protegida
+                  </p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+};
+
+export default Cart;
+src/components/Footer.jsx
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Crown, Instagram, Facebook, Mail, Phone, MapPin, Heart } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+const Footer = () => {
+  const {
+    toast
+  } = useToast();
+  const handleLinkClick = linkName => {
+    toast({
+      title: "🚧 Esta funcionalidade ainda não foi implementada—mas não se preocupe! Você pode solicitá-la no seu próximo prompt! 🚀"
+    });
+  };
+  return <footer className="bg-nzinga-graphite relative overflow-hidden">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 african-pattern opacity-5"></div>
+      
+      <div className="container mx-auto px-4 py-16 relative z-10">
+        {/* Main Footer Content */}
+        <div className="grid lg:grid-cols-4 md:grid-cols-2 gap-8 mb-12">
+          {/* Brand Section */}
+          <div className="lg:col-span-2">
+            <motion.div initial={{
+            opacity: 0,
+            y: 20
+          }} whileInView={{
+            opacity: 1,
+            y: 0
+          }} transition={{
+            duration: 0.6
+          }} className="mb-6">
+              <div className="flex items-center mb-4">
+                <Crown className="w-10 h-10 text-nzinga-gold crown-shadow mr-3" />
+                <div>
+                  <span className="font-title text-3xl text-nzinga-gold">Nzinga</span>
+                  <p className="text-nzinga-turquoise font-bold">Active & Swim</p>
+                </div>
+              </div>
+              <p className="text-white/80 leading-relaxed max-w-md">
+                Inspirada na lendária Rainha Nzinga, criamos roupas que celebram 
+                a força e beleza das mulheres. Sua grandeza é nossa inspiração.
+              </p>
+            </motion.div>
+
+            {/* Social Media */}
+            <motion.div initial={{
+            opacity: 0,
+            y: 20
+          }} whileInView={{
+            opacity: 1,
+            y: 0
+          }} transition={{
+            duration: 0.6,
+            delay: 0.1
+          }}>
+              <span className="text-nzinga-gold font-bold mb-4 block">Siga-nos</span>
+              <div className="flex space-x-4">
+                <button onClick={() => handleLinkClick('Instagram')} className="bg-nzinga-purple hover:bg-nzinga-gold p-3 rounded-full transition-all duration-300 transform hover:scale-110">
+                  <Instagram className="w-5 h-5 text-white" />
+                </button>
+                <button onClick={() => handleLinkClick('Facebook')} className="bg-nzinga-purple hover:bg-nzinga-gold p-3 rounded-full transition-all duration-300 transform hover:scale-110">
+                  <Facebook className="w-5 h-5 text-white" />
+                </button>
+                <button onClick={() => handleLinkClick('Email')} className="bg-nzinga-purple hover:bg-nzinga-gold p-3 rounded-full transition-all duration-300 transform hover:scale-110">
+                  <Mail className="w-5 h-5 text-white" />
+                </button>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Quick Links */}
+          <motion.div initial={{
+          opacity: 0,
+          y: 20
+        }} whileInView={{
+          opacity: 1,
+          y: 0
+        }} transition={{
+          duration: 0.6,
+          delay: 0.2
+        }}>
+            <span className="text-nzinga-gold font-bold mb-6 block">Links Rápidos</span>
+            <nav className="space-y-3">
+              <button onClick={() => handleLinkClick('Sobre')} className="block text-white/80 hover:text-nzinga-gold transition-colors">
+                Sobre Nós
+              </button>
+              <button onClick={() => handleLinkClick('Produtos')} className="block text-white/80 hover:text-nzinga-gold transition-colors">
+                Produtos
+              </button>
+              <button onClick={() => handleLinkClick('Tamanhos')} className="block text-white/80 hover:text-nzinga-gold transition-colors">
+                Guia de Tamanhos
+              </button>
+              <button onClick={() => handleLinkClick('Cuidados')} className="block text-white/80 hover:text-nzinga-gold transition-colors">
+                Cuidados com as Peças
+              </button>
+              <button onClick={() => handleLinkClick('Blog')} className="block text-white/80 hover:text-nzinga-gold transition-colors">
+                Blog
+              </button>
+            </nav>
+          </motion.div>
+
+          {/* Contact Info */}
+          <motion.div initial={{
+          opacity: 0,
+          y: 20
+        }} whileInView={{
+          opacity: 1,
+          y: 0
+        }} transition={{
+          duration: 0.6,
+          delay: 0.3
+        }}>
+            <span className="text-nzinga-gold font-bold mb-6 block">Contato</span>
+            <div className="space-y-4">
+              <div className="flex items-center">
+                <Mail className="w-5 h-5 text-nzinga-turquoise mr-3" />
+                <span className="text-white/80">nzingaactiveswin@gmail.com</span>
+              </div>
+              <div className="flex items-center">
+                <Phone className="w-5 h-5 text-nzinga-turquoise mr-3" />
+                <span className="text-white/80">(11) 99999-9999</span>
+              </div>
+              <div className="flex items-start">
+                <MapPin className="w-5 h-5 text-nzinga-turquoise mr-3 mt-1" />
+                <span className="text-white/80">
+                  São Paulo, SP<br />
+                  Brasil
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Newsletter Section */}
+        <motion.div initial={{
+        opacity: 0,
+        y: 20
+      }} whileInView={{
+        opacity: 1,
+        y: 0
+      }} transition={{
+        duration: 0.6,
+        delay: 0.4
+      }} className="bg-nzinga-purple/30 rounded-2xl p-8 mb-12 text-center">
+          <span className="text-2xl font-heading text-nzinga-gold mb-4 block">
+            Receba Novidades da Realeza
+          </span>
+          <p className="text-white/80 mb-6 max-w-md mx-auto">
+            Seja a primeira a saber sobre novos lançamentos, promoções exclusivas 
+            e conteúdos inspiradores.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
+            <input type="email" placeholder="Seu melhor e-mail" className="flex-1 px-4 py-3 rounded-full bg-white/10 border border-white/20 text-white placeholder-white/60 focus:outline-none focus:border-nzinga-gold" />
+            <button onClick={() => handleLinkClick('Newsletter')} className="bg-nzinga-gold hover:bg-nzinga-gold/90 text-nzinga-graphite font-bold px-6 py-3 rounded-full transition-all duration-300 transform hover:scale-105">
+              Inscrever-se
+            </button>
+          </div>
+        </motion.div>
+
+        {/* Bottom Bar */}
+        <motion.div initial={{
+        opacity: 0
+      }} whileInView={{
+        opacity: 1
+      }} transition={{
+        duration: 0.6,
+        delay: 0.5
+      }} className="border-t border-white/20 pt-8">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <p className="text-white/60 text-sm mb-4 md:mb-0">
+              © 2024 Nzinga Active & Swim. Todos os direitos reservados.
+            </p>
+            
+            <div className="flex items-center space-x-6">
+              <button onClick={() => handleLinkClick('Privacidade')} className="text-white/60 hover:text-nzinga-gold text-sm transition-colors">
+                Política de Privacidade
+              </button>
+              <button onClick={() => handleLinkClick('Termos')} className="text-white/60 hover:text-nzinga-gold text-sm transition-colors">
+                Termos de Uso
+              </button>
+            </div>
+          </div>
+          
+          <div className="text-center mt-6">
+            <p className="text-white/40 text-sm flex items-center justify-center">
+              Feito com <Heart className="w-4 h-4 text-nzinga-coral mx-1 fill-current" /> 
+              para empoderar mulheres
+            </p>
+          </div>
+        </motion.div>
+      </div>
+    </footer>;
+};
+export default Footer;
+src/components/Header.jsx
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { ShoppingCart, Menu, X, Crown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
+
+const Header = ({ cartItemsCount, onCartClick }) => {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { toast } = useToast();
+
+  const handleNavClick = (section) => {
+    toast({
+      title: "🚧 Esta funcionalidade ainda não foi implementada—mas não se preocupe! Você pode solicitá-la no seu próximo prompt! 🚀"
+    });
+    setIsMobileMenuOpen(false);
+  };
+
+  return (
+    <motion.header 
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.8 }}
+      className="fixed top-0 left-0 right-0 z-50 glassmorphism"
+    >
+      <div className="container mx-auto px-4 py-4">
+        <div className="flex items-center justify-between">
+          {/* Logo */}
+          <motion.div 
+            className="flex items-center space-x-2"
+            whileHover={{ scale: 1.05 }}
+          >
+            <Crown className="w-8 h-8 text-nzinga-gold crown-shadow" />
+            <div>
+              <h1 className="font-title text-2xl text-nzinga-gold">Nzinga</h1>
+              <p className="text-xs text-nzinga-turquoise font-bold">Active & Swim</p>
+            </div>
+          </motion.div>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center space-x-8">
+            <button 
+              onClick={() => handleNavClick('home')}
+              className="text-white hover:text-nzinga-gold transition-colors font-bold"
+            >
+              Início
+            </button>
+            <button 
+              onClick={() => handleNavClick('products')}
+              className="text-white hover:text-nzinga-gold transition-colors font-bold"
+            >
+              Produtos
+            </button>
+            <button 
+              onClick={() => handleNavClick('about')}
+              className="text-white hover:text-nzinga-gold transition-colors font-bold"
+            >
+              Sobre
+            </button>
+            <button 
+              onClick={() => handleNavClick('contact')}
+              className="text-white hover:text-nzinga-gold transition-colors font-bold"
+            >
+              Contato
+            </button>
+          </nav>
+
+          {/* Cart and Mobile Menu */}
+          <div className="flex items-center space-x-4">
+            <Button
+              onClick={onCartClick}
+              variant="ghost"
+              size="icon"
+              className="relative text-white hover:text-nzinga-gold hover:bg-nzinga-gold/20"
+            >
+              <ShoppingCart className="w-6 h-6" />
+              {cartItemsCount > 0 && (
+                <motion.span
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className="absolute -top-2 -right-2 bg-nzinga-coral text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold"
+                >
+                  {cartItemsCount}
+                </motion.span>
+              )}
+            </Button>
+
+            {/* Mobile Menu Button */}
+            <Button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              variant="ghost"
+              size="icon"
+              className="md:hidden text-white hover:text-nzinga-gold hover:bg-nzinga-gold/20"
+            >
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </Button>
+          </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        {isMobileMenuOpen && (
+          <motion.nav
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="md:hidden mt-4 pt-4 border-t border-white/20"
+          >
+            <div className="flex flex-col space-y-4">
+              <button 
+                onClick={() => handleNavClick('home')}
+                className="text-white hover:text-nzinga-gold transition-colors font-bold text-left"
+              >
+                Início
+              </button>
+              <button 
+                onClick={() => handleNavClick('products')}
+                className="text-white hover:text-nzinga-gold transition-colors font-bold text-left"
+              >
+                Produtos
+              </button>
+              <button 
+                onClick={() => handleNavClick('about')}
+                className="text-white hover:text-nzinga-gold transition-colors font-bold text-left"
+              >
+                Sobre
+              </button>
+              <button 
+                onClick={() => handleNavClick('contact')}
+                className="text-white hover:text-nzinga-gold transition-colors font-bold text-left"
+              >
+                Contato
+              </button>
+            </div>
+          </motion.nav>
+        )}
+      </div>
+    </motion.header>
+  );
+};
+
+export default Header;
+src/components/Hero.jsx
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Crown, Waves, Sun, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
+const Hero = () => {
+  const {
+    toast
+  } = useToast();
+  const handleCTAClick = () => {
+    toast({
+      title: "🚧 Esta funcionalidade ainda não foi implementada—mas não se preocupe! Você pode solicitá-la no seu próximo prompt! 🚀"
+    });
+  };
+  return <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 african-pattern opacity-10"></div>
+      
+      {/* Floating Elements */}
+      <motion.div className="absolute top-20 left-10 text-nzinga-gold opacity-30" animate={{
+      y: [0, -20, 0]
+    }} transition={{
+      duration: 4,
+      repeat: Infinity
+    }}>
+        <Crown className="w-16 h-16" />
+      </motion.div>
+      
+      <motion.div className="absolute bottom-20 right-10 text-nzinga-turquoise opacity-30" animate={{
+      y: [0, 20, 0]
+    }} transition={{
+      duration: 3,
+      repeat: Infinity
+    }}>
+        <Waves className="w-20 h-20" />
+      </motion.div>
+      
+      <motion.div className="absolute top-40 right-20 text-nzinga-orange opacity-30" animate={{
+      rotate: [0, 360]
+    }} transition={{
+      duration: 8,
+      repeat: Infinity,
+      ease: "linear"
+    }}>
+        <Sun className="w-12 h-12" />
+      </motion.div>
+
+      <div className="container mx-auto px-4 text-center relative z-10">
+        <div className="max-w-4xl mx-auto">
+          {/* Main Hero Content */}
+          <motion.div initial={{
+          opacity: 0,
+          y: 50
+        }} animate={{
+          opacity: 1,
+          y: 0
+        }} transition={{
+          duration: 1
+        }} className="mb-8">
+            <div className="flex items-center justify-center mb-6">
+              <Crown className="w-12 h-12 text-nzinga-gold crown-shadow mr-4" />
+              <h1 className="font-title text-5xl md:text-7xl text-nzinga-gold">Nzinga</h1>
+            </div>
+            <h2 className="font-heading text-2xl md:text-3xl text-nzinga-turquoise mb-4">
+              Active & Swim
+            </h2>
+          </motion.div>
+
+          {/* Hero Image */}
+          <motion.div initial={{
+          opacity: 0,
+          scale: 0.8
+        }} animate={{
+          opacity: 1,
+          scale: 1
+        }} transition={{
+          duration: 1.2,
+          delay: 0.3
+        }} className="mb-8 relative">
+            <div className="relative inline-block">
+              <img className="w-80 h-80 md:w-96 md:h-96 object-cover rounded-full border-4 border-nzinga-gold pulse-glow mx-auto" alt="Mulher negra plus size em pose fitness na praia" src="https://horizons-cdn.hostinger.com/3c7bed70-11f5-4945-b953-c2ce3d7908cb/captura-de-tela-2025-09-17-141257-o849B.png" />
+              
+              {/* Decorative Elements */}
+              <motion.div className="absolute -top-4 -right-4 bg-nzinga-orange rounded-full p-3" animate={{
+              scale: [1, 1.2, 1]
+            }} transition={{
+              duration: 2,
+              repeat: Infinity
+            }}>
+                <Zap className="w-6 h-6 text-white" />
+              </motion.div>
+            </div>
+          </motion.div>
+
+          {/* Slogan */}
+          <motion.div initial={{
+          opacity: 0,
+          y: 30
+        }} animate={{
+          opacity: 1,
+          y: 0
+        }} transition={{
+          duration: 1,
+          delay: 0.6
+        }} className="mb-8">
+            <p className="text-xl md:text-2xl text-white font-bold mb-2">
+              Sua força é sua grandeza,
+            </p>
+            <p className="text-lg md:text-xl text-nzinga-coral">
+              na praia ou na academia.
+            </p>
+          </motion.div>
+
+          {/* CTA Buttons */}
+          <motion.div initial={{
+          opacity: 0,
+          y: 30
+        }} animate={{
+          opacity: 1,
+          y: 0
+        }} transition={{
+          duration: 1,
+          delay: 0.9
+        }} className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button onClick={handleCTAClick} className="bg-nzinga-gold hover:bg-nzinga-gold/90 text-nzinga-graphite font-bold px-8 py-3 text-lg rounded-full transition-all duration-300 transform hover:scale-105">
+              Ver Coleção
+            </Button>
+            <Button onClick={handleCTAClick} variant="outline" className="border-2 border-nzinga-turquoise text-nzinga-turquoise hover:bg-nzinga-turquoise hover:text-white font-bold px-8 py-3 text-lg rounded-full transition-all duration-300">
+              Sobre a Nzinga
+            </Button>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Bottom Wave */}
+      <div className="absolute bottom-0 left-0 right-0">
+        <svg viewBox="0 0 1200 120" className="w-full h-20 text-nzinga-turquoise opacity-20">
+          <path d="M0,60 C300,120 900,0 1200,60 L1200,120 L0,120 Z" fill="currentColor" />
+        </svg>
+      </div>
+    </section>;
+};
+export default Hero;
+src/components/HeroImage.jsx
+import React from 'react';
+
+const HeroImage = () => {
+  return (
+    <div className='flex justify-center items-center'>
+      <img 
+        src='https://imagedelivery.net/LqiWLm-3MGbYHtFuUbcBtA/119580eb-abd9-4191-b93a-f01938786700/public' 
+        alt='Hostinger Horizons' 
+      />
+    </div>
+  );
+};
+
+export default HeroImage;
+src/components/ProductGrid.jsx
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Heart, ShoppingCart, Eye, Star } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
+
+const ProductGrid = ({ onAddToCart }) => {
+  const { toast } = useToast();
+  const [favorites, setFavorites] = useState([]);
+
+  const products = [
+    {
+      id: 1,
+      name: "Biquíni Nzinga Royal",
+      price: 189.90,
+      category: "Beachwear",
+      rating: 4.8,
+      reviews: 24,
+      colors: ["#4B1D5E", "#D9A441", "#1CA9C9"],
+      sizes: ["P", "M", "G", "GG", "XGG"]
+    },
+    {
+      id: 2,
+      name: "Maiô Empoderamento",
+      price: 249.90,
+      category: "Beachwear",
+      rating: 4.9,
+      reviews: 18,
+      colors: ["#F36B21", "#FF6F61", "#2B2B2B"],
+      sizes: ["P", "M", "G", "GG", "XGG"]
+    },
+    {
+      id: 3,
+      name: "Legging Power Nzinga",
+      price: 159.90,
+      category: "Fitness",
+      rating: 4.7,
+      reviews: 32,
+      colors: ["#4B1D5E", "#2B2B2B", "#D9A441"],
+      sizes: ["P", "M", "G", "GG", "XGG"]
+    },
+    {
+      id: 4,
+      name: "Top Fitness Rainha",
+      price: 129.90,
+      category: "Fitness",
+      rating: 4.8,
+      reviews: 28,
+      colors: ["#1CA9C9", "#F36B21", "#FF6F61"],
+      sizes: ["P", "M", "G", "GG", "XGG"]
+    },
+    {
+      id: 5,
+      name: "Conjunto Praia Dourada",
+      price: 299.90,
+      category: "Beachwear",
+      rating: 4.9,
+      reviews: 15,
+      colors: ["#D9A441", "#F36B21", "#4B1D5E"],
+      sizes: ["P", "M", "G", "GG", "XGG"]
+    },
+    {
+      id: 6,
+      name: "Short Fitness Coral",
+      price: 99.90,
+      category: "Fitness",
+      rating: 4.6,
+      reviews: 21,
+      colors: ["#FF6F61", "#1CA9C9", "#2B2B2B"],
+      sizes: ["P", "M", "G", "GG", "XGG"]
+    }
+  ];
+
+  const toggleFavorite = (productId) => {
+    setFavorites(prev => 
+      prev.includes(productId) 
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
+    
+    toast({
+      title: favorites.includes(productId) ? "Removido dos favoritos 💔" : "Adicionado aos favoritos! ❤️",
+      duration: 2000,
+    });
+  };
+
+  const handleQuickView = (product) => {
+    toast({
+      title: "🚧 Esta funcionalidade ainda não foi implementada—mas não se preocupe! Você pode solicitá-la no seu próximo prompt! 🚀"
+    });
+  };
+
+  return (
+    <section className="py-20 px-4">
+      <div className="container mx-auto">
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-16"
+        >
+          <h2 className="font-title text-4xl md:text-5xl text-nzinga-gold mb-4">
+            Nossa Coleção
+          </h2>
+          <p className="text-lg text-white max-w-2xl mx-auto">
+            Descubra peças únicas que celebram sua força e beleza, 
+            criadas especialmente para mulheres empoderadas.
+          </p>
+        </motion.div>
+
+        {/* Product Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {products.map((product, index) => (
+            <motion.div
+              key={product.id}
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="group relative"
+            >
+              <div className="neumorphism rounded-2xl overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2">
+                {/* Product Image */}
+                <div className="relative overflow-hidden">
+                  <img 
+                    className="w-full h-80 object-cover group-hover:scale-110 transition-transform duration-500"
+                    alt={`${product.name} - roupa fitness e beachwear`}
+                   src="https://images.unsplash.com/photo-1698476803391-cef4134df5c2" />
+                  
+                  {/* Overlay Actions */}
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center space-x-4">
+                    <Button
+                      onClick={() => handleQuickView(product)}
+                      size="icon"
+                      className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm"
+                    >
+                      <Eye className="w-5 h-5" />
+                    </Button>
+                    <Button
+                      onClick={() => toggleFavorite(product.id)}
+                      size="icon"
+                      className={`backdrop-blur-sm ${
+                        favorites.includes(product.id)
+                          ? 'bg-nzinga-coral hover:bg-nzinga-coral/80 text-white'
+                          : 'bg-white/20 hover:bg-white/30 text-white'
+                      }`}
+                    >
+                      <Heart className={`w-5 h-5 ${favorites.includes(product.id) ? 'fill-current' : ''}`} />
+                    </Button>
+                  </div>
+
+                  {/* Category Badge */}
+                  <div className="absolute top-4 left-4">
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      product.category === 'Beachwear' 
+                        ? 'bg-nzinga-turquoise text-white' 
+                        : 'bg-nzinga-orange text-white'
+                    }`}>
+                      {product.category}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Product Info */}
+                <div className="p-6">
+                  <h3 className="font-heading text-xl text-white mb-2">
+                    {product.name}
+                  </h3>
+                  
+                  {/* Rating */}
+                  <div className="flex items-center mb-3">
+                    <div className="flex text-nzinga-gold">
+                      {[...Array(5)].map((_, i) => (
+                        <Star 
+                          key={i} 
+                          className={`w-4 h-4 ${i < Math.floor(product.rating) ? 'fill-current' : ''}`} 
+                        />
+                      ))}
+                    </div>
+                    <span className="text-sm text-gray-300 ml-2">
+                      {product.rating} ({product.reviews} avaliações)
+                    </span>
+                  </div>
+
+                  {/* Colors */}
+                  <div className="flex items-center mb-4">
+                    <span className="text-sm text-gray-300 mr-2">Cores:</span>
+                    <div className="flex space-x-2">
+                      {product.colors.map((color, i) => (
+                        <div
+                          key={i}
+                          className="w-5 h-5 rounded-full border-2 border-white/30"
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Sizes */}
+                  <div className="flex items-center mb-4">
+                    <span className="text-sm text-gray-300 mr-2">Tamanhos:</span>
+                    <div className="flex space-x-1">
+                      {product.sizes.map((size, i) => (
+                        <span key={i} className="text-xs bg-nzinga-graphite text-white px-2 py-1 rounded">
+                          {size}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Price and Add to Cart */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-2xl font-bold text-nzinga-gold">
+                        R$ {product.price.toFixed(2).replace('.', ',')}
+                      </span>
+                    </div>
+                    <Button
+                      onClick={() => onAddToCart(product)}
+                      className="bg-nzinga-gold hover:bg-nzinga-gold/90 text-nzinga-graphite font-bold px-6 py-2 rounded-full transition-all duration-300 transform hover:scale-105"
+                    >
+                      <ShoppingCart className="w-4 h-4 mr-2" />
+                      Adicionar
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Load More Button */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.5 }}
+          className="text-center mt-12"
+        >
+          <Button
+            onClick={() => toast({
+              title: "🚧 Esta funcionalidade ainda não foi implementada—mas não se preocupe! Você pode solicitá-la no seu próximo prompt! 🚀"
+            })}
+            variant="outline"
+            className="border-2 border-nzinga-gold text-nzinga-gold hover:bg-nzinga-gold hover:text-nzinga-graphite font-bold px-8 py-3 text-lg rounded-full"
+          >
+            Ver Mais Produtos
+          </Button>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
+export default ProductGrid;
+src/components/WelcomeMessage.jsx
+import React from 'react';
+import { motion } from 'framer-motion';
+
+const WelcomeMessage = () => {
+  return (
+    <motion.p
+      className='text-xl md:text-2xl text-white max-w-2xl mx-auto'
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5, delay: 0.5 }}
+    >
+      Hello there! I'm <span className='font-semibold text-purple-300'>Horizons</span>, your AI coding companion.
+      I'm here to help you build amazing web application!
+    </motion.p>
+  );
+};
+
+export default WelcomeMessage;
+src/components/ui/button.jsx
+import { cn } from '@/lib/utils';
+import { Slot } from '@radix-ui/react-slot';
+import { cva } from 'class-variance-authority';
+import React from 'react';
+
+const buttonVariants = cva(
+  'inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  {
+    variants: {
+      variant: {
+        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        destructive:
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        outline:
+          'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+        secondary:
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        ghost: 'hover:bg-accent hover:text-accent-foreground',
+        link: 'text-primary underline-offset-4 hover:underline',
+      },
+      size: {
+        default: 'h-10 px-4 py-2',
+        sm: 'h-9 rounded-md px-3',
+        lg: 'h-11 rounded-md px-8',
+        icon: 'h-10 w-10',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'default',
+    },
+  },
+);
+
+const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : 'button';
+  return (
+    <Comp
+      className={cn(buttonVariants({ variant, size, className }))}
+      ref={ref}
+      {...props}
+    />
+  );
+});
+Button.displayName = 'Button';
+
+export { Button, buttonVariants };
+src/components/ui/toast.jsx
+import { cn } from '@/lib/utils';
+import * as ToastPrimitives from '@radix-ui/react-toast';
+import { cva } from 'class-variance-authority';
+import { X } from 'lucide-react';
+import React from 'react';
+
+const ToastProvider = ToastPrimitives.Provider;
+
+const ToastViewport = React.forwardRef(({ className, ...props }, ref) => (
+  <ToastPrimitives.Viewport
+    ref={ref}
+    className={cn(
+      'fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]',
+      className,
+    )}
+    {...props}
+  />
+));
+ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
+
+const toastVariants = cva(
+  'data-[swipe=move]:transition-none group relative pointer-events-auto flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border p-6 pr-8 shadow-lg transition-all data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full data-[state=closed]:slide-out-to-right-full',
+  {
+    variants: {
+      variant: {
+        default: 'bg-background border',
+        destructive:
+          'group destructive border-destructive bg-destructive text-destructive-foreground',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+    },
+  },
+);
+
+const Toast = React.forwardRef(({ className, variant, ...props }, ref) => {
+  return (
+    <ToastPrimitives.Root
+      ref={ref}
+      className={cn(toastVariants({ variant }), className)}
+      {...props}
+    />
+  );
+});
+Toast.displayName = ToastPrimitives.Root.displayName;
+
+const ToastAction = React.forwardRef(({ className, ...props }, ref) => (
+  <ToastPrimitives.Action
+    ref={ref}
+    className={cn(
+      'inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-destructive/30 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive',
+      className,
+    )}
+    {...props}
+  />
+));
+ToastAction.displayName = ToastPrimitives.Action.displayName;
+
+const ToastClose = React.forwardRef(({ className, ...props }, ref) => (
+  <ToastPrimitives.Close
+    ref={ref}
+    className={cn(
+      'absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100 group-[.destructive]:text-red-300 group-[.destructive]:hover:text-red-50 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600',
+      className,
+    )}
+    toast-close=""
+    {...props}
+  >
+    <X className="h-4 w-4" />
+  </ToastPrimitives.Close>
+));
+ToastClose.displayName = ToastPrimitives.Close.displayName;
+
+const ToastTitle = React.forwardRef(({ className, ...props }, ref) => (
+  <ToastPrimitives.Title
+    ref={ref}
+    className={cn('text-sm font-semibold', className)}
+    {...props}
+  />
+));
+ToastTitle.displayName = ToastPrimitives.Title.displayName;
+
+const ToastDescription = React.forwardRef(({ className, ...props }, ref) => (
+  <ToastPrimitives.Description
+    ref={ref}
+    className={cn('text-sm opacity-90', className)}
+    {...props}
+  />
+));
+ToastDescription.displayName = ToastPrimitives.Description.displayName;
+
+export {
+  Toast,
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+};
+src/components/ui/toaster.jsx
+import {
+  Toast,
+  ToastClose,
+  ToastDescription,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+} from '@/components/ui/toast';
+import { useToast } from '@/components/ui/use-toast';
+import React from 'react';
+
+export function Toaster() {
+  const { toasts } = useToast();
+
+  return (
+    <ToastProvider>
+      {toasts.map(({ id, title, description, action, ...props }) => {
+        return (
+          <Toast key={id} {...props}>
+            <div className="grid gap-1">
+              {title && <ToastTitle>{title}</ToastTitle>}
+              {description && (
+                <ToastDescription>{description}</ToastDescription>
+              )}
+            </div>
+            {action}
+            <ToastClose />
+          </Toast>
+        );
+      })}
+      <ToastViewport />
+    </ToastProvider>
+  );
+}
+src/components/ui/use-toast.js
+import { useState, useEffect } from "react"
+
+const TOAST_LIMIT = 1
+
+let count = 0
+function generateId() {
+  count = (count + 1) % Number.MAX_VALUE
+  return count.toString()
+}
+
+const toastStore = {
+  state: {
+    toasts: [],
+  },
+  listeners: [],
+  
+  getState: () => toastStore.state,
+  
+  setState: (nextState) => {
+    if (typeof nextState === 'function') {
+      toastStore.state = nextState(toastStore.state)
+    } else {
+      toastStore.state = { ...toastStore.state, ...nextState }
+    }
+    
+    toastStore.listeners.forEach(listener => listener(toastStore.state))
+  },
+  
+  subscribe: (listener) => {
+    toastStore.listeners.push(listener)
+    return () => {
+      toastStore.listeners = toastStore.listeners.filter(l => l !== listener)
+    }
+  }
+}
+
+export const toast = ({ ...props }) => {
+  const id = generateId()
+
+  const update = (props) =>
+    toastStore.setState((state) => ({
+      ...state,
+      toasts: state.toasts.map((t) =>
+        t.id === id ? { ...t, ...props } : t
+      ),
+    }))
+
+  const dismiss = () => toastStore.setState((state) => ({
+    ...state,
+    toasts: state.toasts.filter((t) => t.id !== id),
+  }))
+
+  toastStore.setState((state) => ({
+    ...state,
+    toasts: [
+      { ...props, id, dismiss },
+      ...state.toasts,
+    ].slice(0, TOAST_LIMIT),
+  }))
+
+  return {
+    id,
+    dismiss,
+    update,
+  }
+}
+
+export function useToast() {
+  const [state, setState] = useState(toastStore.getState())
+  
+  useEffect(() => {
+    const unsubscribe = toastStore.subscribe((state) => {
+      setState(state)
+    })
+    
+    return unsubscribe
+  }, [])
+  
+  useEffect(() => {
+    const timeouts = []
+
+    state.toasts.forEach((toast) => {
+      if (toast.duration === Infinity) {
+        return
+      }
+
+      const timeout = setTimeout(() => {
+        toast.dismiss()
+      }, toast.duration || 5000)
+
+      timeouts.push(timeout)
+    })
+
+    return () => {
+      timeouts.forEach((timeout) => clearTimeout(timeout))
+    }
+  }, [state.toasts])
+
+  return {
+    toast,
+    toasts: state.toasts,
+  }
+}
+src/index.css
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Lato:wght@300;400;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nzinga-purple: #4B1D5E;
+  --nzinga-gold: #D9A441;
+  --nzinga-orange: #F36B21;
+  --nzinga-turquoise: #1CA9C9;
+  --nzinga-coral: #FF6F61;
+  --nzinga-graphite: #2B2B2B;
+  --nzinga-white: #FFFFFF;
+}
+
+body {
+  font-family: 'Lato', sans-serif;
+  background: linear-gradient(135deg, var(--nzinga-purple) 0%, var(--nzinga-graphite) 100%);
+  color: var(--nzinga-white);
+  min-height: 100vh;
+}
+
+.font-title {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+}
+
+.font-heading {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+}
+
+.font-bold {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+}
+
+.bg-nzinga-purple { background-color: var(--nzinga-purple); }
+.bg-nzinga-gold { background-color: var(--nzinga-gold); }
+.bg-nzinga-orange { background-color: var(--nzinga-orange); }
+.bg-nzinga-turquoise { background-color: var(--nzinga-turquoise); }
+.bg-nzinga-coral { background-color: var(--nzinga-coral); }
+.bg-nzinga-graphite { background-color: var(--nzinga-graphite); }
+
+.text-nzinga-purple { color: var(--nzinga-purple); }
+.text-nzinga-gold { color: var(--nzinga-gold); }
+.text-nzinga-orange { color: var(--nzinga-orange); }
+.text-nzinga-turquoise { color: var(--nzinga-turquoise); }
+.text-nzinga-coral { color: var(--nzinga-coral); }
+.text-nzinga-graphite { color: var(--nzinga-graphite); }
+
+.border-nzinga-gold { border-color: var(--nzinga-gold); }
+.border-nzinga-orange { border-color: var(--nzinga-orange); }
+.border-nzinga-turquoise { border-color: var(--nzinga-turquoise); }
+
+.gradient-nzinga {
+  background: linear-gradient(135deg, var(--nzinga-purple) 0%, var(--nzinga-orange) 50%, var(--nzinga-turquoise) 100%);
+}
+
+.gradient-gold {
+  background: linear-gradient(135deg, var(--nzinga-gold) 0%, var(--nzinga-orange) 100%);
+}
+
+.african-pattern {
+  background-image: 
+    radial-gradient(circle at 25% 25%, var(--nzinga-gold) 2px, transparent 2px),
+    radial-gradient(circle at 75% 75%, var(--nzinga-orange) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: 0 0, 20px 20px;
+}
+
+.crown-shadow {
+  filter: drop-shadow(0 4px 8px rgba(217, 164, 65, 0.3));
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.float-animation {
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(217, 164, 65, 0.3); }
+  50% { box-shadow: 0 0 40px rgba(217, 164, 65, 0.6); }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.glassmorphism {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.neumorphism {
+  background: linear-gradient(145deg, rgba(75, 29, 94, 0.8), rgba(43, 43, 43, 0.8));
+  box-shadow: 
+    20px 20px 60px rgba(0, 0, 0, 0.3),
+    -20px -20px 60px rgba(255, 255, 255, 0.05);
+}
+src/lib/utils.js
+import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs) {
+  return twMerge(clsx(inputs));
+}
+src/main.jsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from '@/App';
+import '@/index.css';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+tailwind.config.js
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  darkMode: ['class'],
+  content: [
+    './pages/**/*.{js,jsx}',
+    './components/**/*.{js,jsx}',
+    './app/**/*.{js,jsx}',
+    './src/**/*.{js,jsx}',
+  ],
+  theme: {
+    container: {
+      center: true,
+      padding: '2rem',
+      screens: {
+        '2xl': '1400px',
+      },
+    },
+    extend: {
+      colors: {
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        primary: {
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
+        secondary: {
+          DEFAULT: 'hsl(var(--secondary))',
+          foreground: 'hsl(var(--secondary-foreground))',
+        },
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive))',
+          foreground: 'hsl(var(--destructive-foreground))',
+        },
+        muted: {
+          DEFAULT: 'hsl(var(--muted))',
+          foreground: 'hsl(var(--muted-foreground))',
+        },
+        accent: {
+          DEFAULT: 'hsl(var(--accent))',
+          foreground: 'hsl(var(--accent-foreground))',
+        },
+        popover: {
+          DEFAULT: 'hsl(var(--popover))',
+          foreground: 'hsl(var(--popover-foreground))',
+        },
+        card: {
+          DEFAULT: 'hsl(var(--card))',
+          foreground: 'hsl(var(--card-foreground))',
+        },
+      },
+      borderRadius: {
+        lg: 'var(--radius)',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+      },
+      keyframes: {
+        'accordion-down': {
+          from: { height: 0 },
+          to: { height: 'var(--radix-accordion-content-height)' },
+        },
+        'accordion-up': {
+          from: { height: 'var(--radix-accordion-content-height)' },
+          to: { height: 0 },
+        },
+      },
+      animation: {
+        'accordion-down': 'accordion-down 0.2s ease-out',
+        'accordion-up': 'accordion-up 0.2s ease-out',
+      },
+    },
+  },
+  plugins: [require('tailwindcss-animate')],
+};
+
